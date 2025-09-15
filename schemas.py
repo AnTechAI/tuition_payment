@@ -27,6 +27,11 @@ class StudentUpdate(BaseModel):
     tuition_amount: float | None = Field(default=None, gt=0)
     is_paid: bool | None = None
 
+class StudentUpdate(BaseModel):
+    student_id: str | None = None
+    full_name: str | None = None
+    tuition_amount: float | None = None
+
 class StudentOut(StudentBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
