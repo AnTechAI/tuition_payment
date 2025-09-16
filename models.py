@@ -24,6 +24,7 @@ class Student(Base):
     id = Column(Integer, primary_key=True, index=True)
     student_id = Column(String(20), unique=True, index=True, nullable=False)
     full_name = Column(String(100), nullable=False)
+    email = Column(String(100), nullable=True)
     tuition_amount = Column(Float, nullable=False)
     is_paid = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

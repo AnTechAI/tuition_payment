@@ -1,4 +1,10 @@
 from fastapi import FastAPI
+import os
+try:
+    from dotenv import load_dotenv, find_dotenv
+    load_dotenv(find_dotenv())
+except Exception:
+    pass
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from database import create_tables, SessionLocal
@@ -14,6 +20,14 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.on_event("startup")
 def on_startup():
+    # Optional: reset local SQLite DB when env flag is set
+    try:
+        if os.getenv("RESET_DB_ON_STARTUP", "").lower() in ("1", "true", "yes"):
+            db_path = "tuition_ibanking.db"
+            if os.path.exists(db_path):
+                os.remove(db_path)
+    except Exception:
+        pass
     create_tables()
     db = SessionLocal()
     try:

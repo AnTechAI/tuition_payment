@@ -611,6 +611,7 @@
 
         document.getElementById('studentId').addEventListener('input', async function() {
             const studentId = this.value.trim().toUpperCase();
+            this.value = studentId;
             if (studentId.length >= 3) {
                 await loadStudentInfo(studentId);
             } else {
@@ -619,20 +620,15 @@
         });
 
         async function loadStudentInfo(studentId) {
-            // Mock student data - trong thực tế sẽ gọi API
-            const students = {
-                'SV001': { name: 'Nguyễn Văn A', amount: 2000000 },
-                'SV002': { name: 'Trần Thị B', amount: 3500000 },
-                'SV003': { name: 'Lê Văn C', amount: 1800000 }
-            };
-            
-            const student = students[studentId];
-            if (student) {
-                document.getElementById('studentName').value = student.name;
-                document.getElementById('tuitionAmount').value = student.amount;
-                updatePaymentSummary(student.amount);
+            try {
+                const res = await fetch(`/api/students/${encodeURIComponent(studentId)}`);
+                if (!res.ok) throw new Error('not_found');
+                const student = await res.json();
+                document.getElementById('studentName').value = student.full_name;
+                document.getElementById('tuitionAmount').value = student.tuition_amount;
+                updatePaymentSummary(student.tuition_amount);
                 checkPaymentConditions();
-            } else {
+            } catch (e) {
                 clearStudentInfo();
                 showAlert('error', 'Không tìm thấy sinh viên với MSSV: ' + studentId);
             }
@@ -668,7 +664,7 @@
         document.getElementById('terms').addEventListener('change', checkPaymentConditions);
 
         async function initPayment() {
-            const studentId = document.getElementById('studentId').value.trim();
+            const studentId = document.getElementById('studentId').value.trim().toUpperCase();
             const amount = parseFloat(document.getElementById('tuitionAmount').value);
             
             showLoading(true);

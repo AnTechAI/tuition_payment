@@ -17,6 +17,7 @@ class LoginResponse(BaseModel):
 class StudentBase(BaseModel):
     student_id: str
     full_name: str
+    email: EmailStr | None = None
 
 class StudentCreate(StudentBase):
     tuition_amount: float = Field(gt=0)
@@ -24,13 +25,9 @@ class StudentCreate(StudentBase):
 class StudentUpdate(BaseModel):
     student_id: str | None = None
     full_name: str | None = None
+    email: EmailStr | None = None
     tuition_amount: float | None = Field(default=None, gt=0)
     is_paid: bool | None = None
-
-class StudentUpdate(BaseModel):
-    student_id: str | None = None
-    full_name: str | None = None
-    tuition_amount: float | None = None
 
 class StudentOut(StudentBase):
     model_config = ConfigDict(from_attributes=True)
@@ -94,6 +91,10 @@ class OTPRequest(BaseModel):
 class OTPDevPreview(BaseModel):
     otp: str
     expires_at: datetime
+
+class OTPSent(BaseModel):
+    message: str = "OTP sent"
+    expires_at: datetime | None = None
 
 class OTPVerify(BaseModel):
     transaction_id: int

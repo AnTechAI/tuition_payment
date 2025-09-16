@@ -9,7 +9,7 @@ def upsert_demo_user(db: Session) -> None:
             password="demo123",
             full_name="Demo User",
             phone_number="0900000000",
-            email="demo@example.com",
+            email="hoangsondz1910@gmail.com",
             available_balance=5_000_000.0,
         )
         db.add(user)
@@ -17,9 +17,9 @@ def upsert_demo_user(db: Session) -> None:
 
 def upsert_demo_students(db: Session) -> None:
     items = [
-        dict(student_id="SV001", full_name="Nguyen Van A", tuition_amount=2_000_000.0),
-        dict(student_id="SV002", full_name="Tran Thi B", tuition_amount=3_500_000.0),
-        dict(student_id="SV003", full_name="Le Van C", tuition_amount=1_800_000.0),
+        dict(student_id="SV001", full_name="Pham Hoang Son", email="hsondz1910@gmail.com", tuition_amount=2_000_000.0),
+        dict(student_id="SV002", full_name="MaxNoah", email="maxnoah901@gmail.com", tuition_amount=3_500_000.0),
+        dict(student_id="SV003", full_name="Hoang Son", email="hoangsondz1910@gmail.com", tuition_amount=1_800_000.0),
     ]
     for it in items:
         existed = db.query(Student).filter(Student.student_id == it["student_id"]).first()

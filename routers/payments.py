@@ -6,7 +6,7 @@ import crud
 import utils.otp as otp_utils
 from schemas import (
     TransactionCreate, TransactionOut,
-    OTPRequest, OTPVerify, OTPDevPreview, PaymentResult
+    OTPRequest, OTPVerify, OTPDevPreview, PaymentResult, OTPSent
 )
 
 router = APIRouter()
@@ -25,19 +25,21 @@ def init_payment(payload: TransactionCreate, db: Session = Depends(get_db)):
     tx = crud.create_transaction(db, payer_id=payer.id, student_id=student.id, amount=amount)
     return tx
 
-@router.post("/send-otp", response_model=OTPDevPreview)
+@router.post("/send-otp", response_model=OTPSent)
 def send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
     tx = crud.get_transaction(db, payload.transaction_id)
     if tx is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
     if tx.status != "pending":
         raise HTTPException(status_code=400, detail="Invalid transaction state")
-    payer = db.get(type(tx).payer.property.entity.class_, tx.payer_id)  # lazy helper
+    payer = db.get(crud.User, tx.payer_id)
+    student = db.get(crud.Student, tx.student_id)
     code = otp_utils.generate_otp()
     exp = otp_utils.expiry(5)
-    record = crud.create_otp(db, transaction_id=tx.id, code=code, email=payer.email, expires_at=exp)
-    otp_utils.send_otp_mock(payer.email, code)
-    return OTPDevPreview(otp=record.otp_code, expires_at=record.expires_at)
+    target_email = student.email or payer.email
+    record = crud.create_otp(db, transaction_id=tx.id, code=code, email=target_email, expires_at=exp)
+    otp_utils.send_otp_email(target_email, code)
+    return OTPSent(message="OTP sent", expires_at=record.expires_at)
 
 @router.post("/verify-otp", response_model=TransactionOut)
 def verify_otp(payload: OTPVerify, db: Session = Depends(get_db)):
