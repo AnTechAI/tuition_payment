@@ -39,6 +39,10 @@ desktop.ini
 .env.*
 !.env.example
 
+# OAuth/Gmail API credentials (do NOT commit)
+credentials_desktop_apps.json
+token.json
+
 # Databases (SQLite)
 *.db
 *.sqlite3
