@@ -7,6 +7,7 @@ except Exception:
     pass
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from pathlib import Path
 from database import create_tables, SessionLocal
 import models
 from routers import auth, payments
@@ -16,8 +17,11 @@ from routers import system
 
 app = FastAPI(title="Tuition iBanking", version="0.1.0")
 
-# Serve static files
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# Serve static files (absolute path so it works from any CWD)
+BASE_DIR = Path(__file__).parent.resolve()
+STATIC_DIR = str((BASE_DIR / "static").resolve())
+INDEX_HTML = str((BASE_DIR / "static" / "index.html").resolve())
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.on_event("startup")
 def on_startup():
@@ -38,7 +42,7 @@ def on_startup():
 
 @app.get("/")
 async def read_index():
-    return FileResponse('templates/index.html')
+    return FileResponse(INDEX_HTML)
 
 @app.get("/health")
 def health():
