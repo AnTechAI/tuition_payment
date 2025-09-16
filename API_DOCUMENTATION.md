@@ -502,5 +502,5 @@ curl -X POST "http://localhost:8000/payments/confirm" \
 
 ---
 
-**📅 Cập nhật lần cuối:** 2024-01-01  
-**👨‍💻 Tác giả:** Nguyễn Văn A - 521H0476
+**📅 Cập nhật lần cuối:** 2025-09-16
+**👨‍💻 Tác giả:** Phạm Hoàng Sơn - 521H0476

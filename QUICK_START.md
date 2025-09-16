@@ -281,5 +281,5 @@ uvicorn main:app --reload --host 0.0.0.0
 ---
 
 **🎓 Dự án giữa kỳ môn Kiến trúc hướng dịch vụ - Fall 2025**  
-**👨‍💻 Tác giả:** Nguyễn Văn A - 521H0476  
+**👨‍💻 Tác giả:** Phạm Hoàng Sơn - 521H0476  
 **🏫 Trường:** Đại học Tôn Đức Thắng
