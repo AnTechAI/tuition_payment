@@ -36,9 +36,14 @@ def send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
     student = db.get(crud.Student, tx.student_id)
     code = otp_utils.generate_otp()
     exp = otp_utils.expiry(5)
-    target_email = student.email or payer.email
+    if not student.email:
+        raise HTTPException(status_code=400, detail="Student email is not configured")
+    target_email = student.email
     record = crud.create_otp(db, transaction_id=tx.id, code=code, email=target_email, expires_at=exp)
-    otp_utils.send_otp_email(target_email, code)
+    try:
+        otp_utils.send_otp_email(target_email, code)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Failed to send OTP email")
     return OTPSent(message="OTP sent", expires_at=record.expires_at)
 
 @router.post("/verify-otp", response_model=TransactionOut)

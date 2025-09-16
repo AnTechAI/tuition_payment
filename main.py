@@ -12,6 +12,7 @@ import models
 from routers import auth, payments
 import seeds
 from routers import auth, payments, students, transactions
+from routers import system
 
 app = FastAPI(title="Tuition iBanking", version="0.1.0")
 
@@ -47,3 +48,4 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(payments.router, prefix="/payments", tags=["payments"])
 app.include_router(students.router, prefix="/api", tags=["students"])
 app.include_router(transactions.router, prefix="/api", tags=["transactions"])
+app.include_router(system.router, prefix="/system", tags=["system"])

@@ -145,9 +145,12 @@ class TuitionPaymentApp {
             });
             
             if (response.ok) {
-                const otpData = await response.json();
+                await response.json();
                 this.showSection('otpSection');
-                this.showAlert(`Mã OTP: ${otpData.otp} (Demo)`, 'info');
+                this.showAlert('Mã OTP đã được gửi tới email của bạn. Vui lòng kiểm tra hộp thư.', 'info');
+            } else {
+                const error = await response.json();
+                this.showAlert('Lỗi gửi OTP: ' + (error.detail || 'Unknown error'), 'danger');
             }
         } catch (error) {
             this.showAlert('Lỗi gửi OTP: ' + error.message, 'danger');
