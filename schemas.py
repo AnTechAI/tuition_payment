@@ -10,6 +10,7 @@ class LoginResponse(BaseModel):
     user_id: int
     username: str
     full_name: str
+    phone_number: str
     email: EmailStr
     available_balance: float
     token: str

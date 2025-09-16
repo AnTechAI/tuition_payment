@@ -467,12 +467,12 @@
                 Mã OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.
             </div>
             <div class="otp-input">
-                <input type="text" maxlength="1" class="otp-digit" data-index="0">
-                <input type="text" maxlength="1" class="otp-digit" data-index="1">
-                <input type="text" maxlength="1" class="otp-digit" data-index="2">
-                <input type="text" maxlength="1" class="otp-digit" data-index="3">
-                <input type="text" maxlength="1" class="otp-digit" data-index="4">
-                <input type="text" maxlength="1" class="otp-digit" data-index="5">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="0">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="1">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="2">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="3">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="4">
+                <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="5">
             </div>
             <button class="btn" onclick="verifyOTP()">
                 <i class="fas fa-check"></i>
@@ -514,17 +514,40 @@
             const otpInputs = document.querySelectorAll('.otp-digit');
             otpInputs.forEach((input, index) => {
                 input.addEventListener('input', function(e) {
-                    if (e.target.value.length === 1) {
-                        if (index < otpInputs.length - 1) {
-                            otpInputs[index + 1].focus();
-                        }
+                    // keep only digits
+                    e.target.value = (e.target.value || '').replace(/\D/g, '').slice(0, 1);
+                    if (e.target.value.length === 1 && index < otpInputs.length - 1) {
+                        otpInputs[index + 1].focus();
                     }
                 });
-                
+
                 input.addEventListener('keydown', function(e) {
+                    const allowedKeys = ['Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'Delete', 'Home', 'End'];
+                    const isNumberKey = /^(?:[0-9])$/.test(e.key);
+                    if (!isNumberKey && !allowedKeys.includes(e.key)) {
+                        e.preventDefault();
+                        return;
+                    }
                     if (e.key === 'Backspace' && e.target.value === '' && index > 0) {
                         otpInputs[index - 1].focus();
                     }
+                });
+
+                // handle paste of full OTP
+                input.addEventListener('paste', function(e) {
+                    const text = (e.clipboardData || window.clipboardData).getData('text');
+                    if (!text) return;
+                    const digits = text.replace(/\D/g, '').slice(0, otpInputs.length);
+                    if (!digits) {
+                        e.preventDefault();
+                        return;
+                    }
+                    e.preventDefault();
+                    digits.split('').forEach((d, i) => {
+                        if (otpInputs[i]) otpInputs[i].value = d;
+                    });
+                    const nextIndex = Math.min(digits.length, otpInputs.length - 1);
+                    otpInputs[nextIndex].focus();
                 });
             });
         });
@@ -534,6 +557,40 @@
             alert.textContent = message;
             alert.classList.add('show');
             setTimeout(() => alert.classList.remove('show'), 5000);
+        }
+
+        // Map backend error (usually English) to Vietnamese for UI
+        function translateError(detail) {
+            if (!detail || typeof detail !== 'string') return 'Đã xảy ra lỗi. Vui lòng thử lại.';
+            const d = detail.toLowerCase();
+            if (d.includes('tuition already paid') || d.includes('already paid')) {
+                return 'Học phí cho MSSV này đã được thanh toán trước đó. Vui lòng kiểm tra lại hoặc liên hệ phòng tài chính.';
+            }
+            if (d.includes('insufficient funds')) {
+                return 'Số dư không đủ để thực hiện giao dịch.';
+            }
+            if (d.includes('student not found')) {
+                return 'Không tìm thấy sinh viên với MSSV đã nhập.';
+            }
+            if (d.includes('payer not found')) {
+                return 'Không tìm thấy tài khoản người nộp tiền.';
+            }
+            if (d.includes('transaction not found')) {
+                return 'Không tìm thấy giao dịch.';
+            }
+            if (d.includes('invalid transaction state')) {
+                return 'Trạng thái giao dịch không hợp lệ.';
+            }
+            if (d.includes('otp not verified')) {
+                return 'OTP chưa được xác thực.';
+            }
+            if (d.includes('otp invalid') || d.includes('expired')) {
+                return 'OTP không hợp lệ hoặc đã hết hạn.';
+            }
+            if (d.includes('failed to send otp email')) {
+                return 'Gửi email OTP thất bại. Vui lòng thử lại sau.';
+            }
+            return detail; // fallback show as-is
         }
 
         function updateProgress(step) {
@@ -587,7 +644,7 @@
                     showAlert('success', 'Đăng nhập thành công!');
                 } else {
                     const error = await response.json();
-                    showAlert('error', 'Đăng nhập thất bại: ' + error.detail);
+                    showAlert('error', 'Đăng nhập thất bại: ' + translateError(error.detail));
                 }
             } catch (error) {
                 showAlert('error', 'Lỗi kết nối: ' + error.message);
@@ -685,7 +742,7 @@
                     await sendOTP();
                 } else {
                     const error = await response.json();
-                    showAlert('error', 'Lỗi khởi tạo giao dịch: ' + error.detail);
+                    showAlert('error', 'Lỗi khởi tạo giao dịch: ' + translateError(error.detail));
                 }
             } catch (error) {
                 showAlert('error', 'Lỗi kết nối: ' + error.message);
@@ -711,7 +768,12 @@
                     showSection('otpSection');
                     showAlert('info', 'OTP Demo: ' + otpData.otp);
                 } else {
-                    showAlert('error', 'Lỗi gửi OTP');
+                    try {
+                        const e = await response.json();
+                        showAlert('error', translateError(e.detail));
+                    } catch (_) {
+                        showAlert('error', 'Lỗi gửi OTP');
+                    }
                 }
             } catch (error) {
                 showAlert('error', 'Lỗi gửi OTP: ' + error.message);
@@ -748,7 +810,12 @@
                 if (response.ok) {
                     await confirmPayment();
                 } else {
-                    showAlert('error', 'OTP không hợp lệ hoặc đã hết hạn');
+                    try {
+                        const e = await response.json();
+                        showAlert('error', translateError(e.detail));
+                    } catch (_) {
+                        showAlert('error', 'OTP không hợp lệ hoặc đã hết hạn');
+                    }
                 }
             } catch (error) {
                 showAlert('error', 'Lỗi xác thực OTP: ' + error.message);
@@ -769,13 +836,19 @@
                 
                 if (response.ok) {
                     const result = await response.json();
+                    // Update balance in state and UI
+                    if (currentUser) {
+                        currentUser.available_balance = result.new_balance;
+                        document.getElementById('balanceAmount').textContent =
+                            currentUser.available_balance.toLocaleString() + ' VND';
+                    }
                     currentStep = 4;
                     updateProgress(currentStep);
                     showSection('resultSection');
                     showResult('success', `Giao dịch thành công! Số dư mới: ${result.new_balance.toLocaleString()} VND`);
                 } else {
                     const error = await response.json();
-                    showResult('error', 'Giao dịch thất bại: ' + error.detail);
+                    showResult('error', 'Giao dịch thất bại: ' + translateError(error.detail));
                 }
             } catch (error) {
                 showResult('error', 'Lỗi: ' + error.message);

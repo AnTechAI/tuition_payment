@@ -84,6 +84,21 @@ def confirm_payment(payload: OTPRequest, db: Session = Depends(get_db)):
     success = True
 
     user = db.get(crud.User, tx.payer_id)
+    # Send confirmation email to payer
+    try:
+        subject = "Payment Confirmation"
+        student = db.get(crud.Student, tx.student_id)
+        body = (
+            f"Xin chào {user.full_name},\n\n"
+            f"Bạn đã thanh toán thành công {tx.amount:.0f} VND cho MSSV {student.student_id} - {student.full_name}.\n"
+            f"Số dư mới: {user.available_balance:.0f} VND.\n\n"
+            f"Cảm ơn bạn đã sử dụng iBanking."
+        )
+        otp_utils.send_email(user.email, subject, body)
+    except Exception:
+        # Do not fail payment if email fails
+        pass
+
     if not success:
         raise HTTPException(status_code=400, detail="Payment failed")
     return PaymentResult(transaction_id=tx.id, status="success", new_balance=float(user.available_balance))

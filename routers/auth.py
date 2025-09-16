@@ -17,6 +17,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         user_id=user.id,
         username=user.username,
         full_name=user.full_name,
+        phone_number=user.phone_number,
         email=user.email,
         available_balance=user.available_balance,
         token=token,
