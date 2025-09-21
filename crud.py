@@ -32,14 +32,22 @@ def mark_otp_used(db: Session, otp_id: int) -> None:
 
 def increment_otp_retry_count(db: Session, otp_id: int) -> int:
     """Increment OTP retry count and return the new count"""
-    result = db.execute(
+    # First get current retry count
+    otp = db.execute(select(OTP).where(OTP.id == otp_id)).scalar_one_or_none()
+    if otp is None:
+        raise ValueError(f"OTP with id {otp_id} not found")
+    
+    current_count = otp.retry_count or 0
+    new_count = current_count + 1
+    
+    # Update with new count
+    db.execute(
         update(OTP)
         .where(OTP.id == otp_id)
-        .values(retry_count=OTP.retry_count + 1)
-        .returning(OTP.retry_count)
+        .values(retry_count=new_count)
     )
     db.commit()
-    return result.scalar()
+    return new_count
 
 def reset_otp_retry_count(db: Session, otp_id: int) -> None:
     """Reset OTP retry count to 0"""

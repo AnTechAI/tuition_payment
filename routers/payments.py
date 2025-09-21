@@ -37,6 +37,11 @@ def init_payment(payload: TransactionCreate, db: Session = Depends(get_db)):
     if student.is_paid:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Tuition already paid")
     amount = payload.amount if payload.amount not in (None, 0) else float(student.tuition_amount)
+    
+    # Check if payer has sufficient balance
+    if payer.available_balance < amount:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Insufficient funds")
+    
     tx = crud.create_transaction(db, payer_id=payer.id, student_id=student.id, amount=amount)
     return tx
 
@@ -70,8 +75,12 @@ def verify_otp(payload: OTPVerify, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Invalid transaction state")
     
     otp = db.query(crud.OTP).filter(crud.OTP.transaction_id == tx.id).order_by(crud.OTP.id.desc()).first()  # latest OTP
-    if otp is None or otp.is_used or otp.expires_at < datetime.utcnow():
+    if otp is None or otp.expires_at < datetime.utcnow():
         raise HTTPException(status_code=400, detail="OTP invalid or expired")
+    
+    # Check if OTP is already used (only after successful verification)
+    if otp.is_used:
+        raise HTTPException(status_code=400, detail="OTP already used")
     
     # Check if OTP code is correct
     if otp.otp_code != payload.otp_code:
