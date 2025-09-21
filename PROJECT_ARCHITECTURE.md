@@ -175,13 +175,15 @@ Base = declarative_base()
    ↓
 2. Initialize Payment (POST /payments/init)
    ↓
-3. Send OTP (POST /payments/send-otp)
+3. Send OTP to Payer Email (POST /payments/send-otp)
    ↓
-4. Verify OTP (POST /payments/verify-otp)
+4. Verify OTP (POST /payments/verify-otp) - Cho phép 3 lần thử
    ↓
 5. Confirm Payment (POST /payments/confirm)
    ↓
 6. Update Database (Atomic Operations)
+   ↓
+7. Send Email Notifications (Payer + Student)
 ```
 
 ### **Concurrency Control**
@@ -432,15 +434,18 @@ Local Machine
 - Lấy TX; nếu status != "pending" → 400
 - Sinh otp, expires_at=5'
 - Lưu OTP(transaction_id, otp_code, email=payer.email, is_used=False, expires_at=...)
-- Gọi utils.otp.send_otp_mock(email, otp)
-- Trả thông tin: email masked và OTPDevPreview (DEV)
+- Gửi OTP đến email của payer (người đăng nhập) thay vì student
+- Gọi utils.otp.send_otp_email(payer.email, otp)
+- Trả thông tin: message và expires_at
 
 #### **POST /payments/verify-otp** (body: schemas.OTPVerify)
 - Tìm OTP theo transaction_id, kiểm tra:
   - Chưa dùng (is_used=False)
   - Chưa hết hạn
   - otp_code khớp
-- Đánh dấu is_used=True, set TX status="otp_verified" → trả TransactionOut
+- **OTP Retry Logic**: Tăng retry_count nếu sai, cho phép 3 lần thử
+- Nếu sai 3 lần: Đánh dấu transaction "failed"
+- Nếu đúng: Đánh dấu is_used=True, set TX status="otp_verified" → trả TransactionOut
 
 #### **POST /payments/confirm** (body: schemas.OTPRequest)
 - Lấy TX; yêu cầu status=="otp_verified", nếu không → 400
@@ -448,6 +453,9 @@ Local Machine
   - `deduct_balance_if_enough(user_id, amount)` → nếu False: set TX failed, 409 "insufficient funds"
   - `mark_student_paid_if_not(student_id)` → nếu False: set TX failed, 409 "already paid"
   - Nếu cả hai bước OK → set TX success, completed_at=now
+- Gửi email thông báo:
+  - Payer: xác nhận thanh toán với thông tin giao dịch và số dư mới
+  - Student: thông báo học phí đã được thanh toán với thông tin người thanh toán
 - Trả PaymentResult: status="success" và new_balance
 
 ---

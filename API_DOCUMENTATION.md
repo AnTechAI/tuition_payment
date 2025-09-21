@@ -92,7 +92,7 @@ curl "http://localhost:8000/api/students?skip=0&limit=10&search=SV001&is_paid=fa
 Lấy thông tin chi tiết của một sinh viên.
 
 **Path Parameters:**
-- `student_id` (string): Mã số sinh viên
+- `student_id` (string): Mã số sinh viên (phải có đúng 8 ký tự, chỉ chữ cái và số)
 
 **Response (200 OK):**
 ```json
@@ -142,7 +142,7 @@ Tạo sinh viên mới.
 Cập nhật thông tin sinh viên.
 
 **Path Parameters:**
-- `student_id` (string): Mã số sinh viên
+- `student_id` (string): Mã số sinh viên (phải có đúng 8 ký tự, chỉ chữ cái và số)
 
 **Request Body:**
 ```json
@@ -169,7 +169,7 @@ Cập nhật thông tin sinh viên.
 Xóa sinh viên.
 
 **Path Parameters:**
-- `student_id` (string): Mã số sinh viên
+- `student_id` (string): Mã số sinh viên (phải có đúng 8 ký tự, chỉ chữ cái và số)
 
 **Response (200 OK):**
 ```json
@@ -216,7 +216,7 @@ Khởi tạo giao dịch thanh toán.
 - `409 Conflict` - Học phí đã được thanh toán
 
 #### **POST /payments/send-otp**
-Gửi mã OTP để xác thực giao dịch.
+Gửi mã OTP để xác thực giao dịch. OTP được gửi đến email của người đăng nhập (payer).
 
 **Request Body:**
 ```json
@@ -228,14 +228,15 @@ Gửi mã OTP để xác thực giao dịch.
 **Response (200 OK):**
 ```json
 {
-  "otp": "123456",
+  "message": "OTP sent",
   "expires_at": "2024-01-01T00:05:00Z"
 }
 ```
 
 **Error Responses:**
 - `404 Not Found` - Không tìm thấy giao dịch
-- `400 Bad Request` - Trạng thái giao dịch không hợp lệ
+- `400 Bad Request` - Trạng thái giao dịch không hợp lệ hoặc payer email chưa được cấu hình
+- `500 Internal Server Error` - Không thể gửi email OTP
 
 #### **POST /payments/verify-otp**
 Xác thực mã OTP.
@@ -263,9 +264,11 @@ Xác thực mã OTP.
 
 **Error Responses:**
 - `400 Bad Request` - OTP không hợp lệ hoặc đã hết hạn
+- `400 Bad Request` - OTP verification failed 3 times. Transaction has been cancelled. Please create a new transaction.
+- `400 Bad Request` - Invalid OTP. You have X attempts remaining.
 
 #### **POST /payments/confirm**
-Xác nhận và hoàn tất thanh toán.
+Xác nhận và hoàn tất thanh toán. Gửi email thông báo đến cả payer và student.
 
 **Request Body:**
 ```json
@@ -287,6 +290,10 @@ Xác nhận và hoàn tất thanh toán.
 - `404 Not Found` - Không tìm thấy giao dịch
 - `400 Bad Request` - OTP chưa được xác thực
 - `409 Conflict` - Số dư không đủ hoặc đã thanh toán
+
+**Email Notifications:**
+- Payer nhận email xác nhận thanh toán với thông tin giao dịch và số dư mới
+- Student nhận email thông báo học phí đã được thanh toán với thông tin người thanh toán
 
 ---
 
