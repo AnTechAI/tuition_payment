@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from database import get_db
 import crud
 import utils.otp as otp_utils
+from utils.redis_otp import otp_manager
 import re
 from schemas import (
     TransactionCreate, TransactionOut,
@@ -40,7 +41,10 @@ def init_payment(payload: TransactionCreate, db: Session = Depends(get_db)):
     
     # Check if payer has sufficient balance
     if payer.available_balance < amount:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Insufficient funds")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, 
+            detail=f"Insufficient funds. Required: {amount:,.0f} VND, Available: {payer.available_balance:,.0f} VND"
+        )
     
     tx = crud.create_transaction(db, payer_id=payer.id, student_id=student.id, amount=amount)
     return tx
@@ -52,19 +56,22 @@ def send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Transaction not found")
     if tx.status != "pending":
         raise HTTPException(status_code=400, detail="Invalid transaction state")
+    
     payer = db.get(crud.User, tx.payer_id)
-    student = db.get(crud.Student, tx.student_id)
-    code = otp_utils.generate_otp()
-    exp = otp_utils.expiry(5)
     if not payer.email:
         raise HTTPException(status_code=400, detail="Payer email is not configured")
-    target_email = payer.email
-    record = crud.create_otp(db, transaction_id=tx.id, code=code, email=target_email, expires_at=exp)
+    
+    # Generate OTP using Redis
     try:
-        otp_utils.send_otp_email(target_email, code)
+        otp_code = otp_manager.generate_otp(tx.id, ttl_minutes=5)
+        expires_at = datetime.utcnow() + timedelta(minutes=5)
+        
+        # Send OTP email
+        otp_utils.send_otp_email(payer.email, otp_code)
+        
+        return OTPSent(message="OTP sent", expires_at=expires_at)
     except Exception as e:
         raise HTTPException(status_code=500, detail="Failed to send OTP email")
-    return OTPSent(message="OTP sent", expires_at=record.expires_at)
 
 @router.post("/verify-otp", response_model=TransactionOut)
 def verify_otp(payload: OTPVerify, db: Session = Depends(get_db)):
@@ -74,36 +81,24 @@ def verify_otp(payload: OTPVerify, db: Session = Depends(get_db)):
     if tx.status != "pending":
         raise HTTPException(status_code=400, detail="Invalid transaction state")
     
-    otp = db.query(crud.OTP).filter(crud.OTP.transaction_id == tx.id).order_by(crud.OTP.id.desc()).first()  # latest OTP
-    if otp is None or otp.expires_at < datetime.utcnow():
-        raise HTTPException(status_code=400, detail="OTP invalid or expired")
+    # Verify OTP using Redis
+    result = otp_manager.verify_otp(tx.id, payload.otp_code)
     
-    # Check if OTP is already used (only after successful verification)
-    if otp.is_used:
-        raise HTTPException(status_code=400, detail="OTP already used")
-    
-    # Check if OTP code is correct
-    if otp.otp_code != payload.otp_code:
-        # Increment retry count
-        new_retry_count = crud.increment_otp_retry_count(db, otp.id)
-        max_retries = 3
-        
-        if new_retry_count >= max_retries:
-            # Mark transaction as failed after 3 failed attempts
+    if not result["success"]:
+        if result["remaining_attempts"] == 0:
+            # Max retries reached, mark transaction as failed
             crud.set_tx_status(db, tx.id, "failed")
             raise HTTPException(
                 status_code=400, 
-                detail=f"OTP verification failed {max_retries} times. Transaction has been cancelled. Please create a new transaction."
+                detail=f"OTP verification failed 3 times. Transaction has been cancelled. Please create a new transaction."
             )
         else:
-            remaining_attempts = max_retries - new_retry_count
             raise HTTPException(
                 status_code=400, 
-                detail=f"Invalid OTP. You have {remaining_attempts} attempts remaining."
+                detail=result["error"]
             )
     
-    # OTP is correct, mark as used and verify transaction
-    crud.mark_otp_used(db, otp.id)
+    # OTP is correct, verify transaction
     crud.set_tx_status(db, tx.id, "otp_verified")
     return crud.get_transaction(db, tx.id)
 

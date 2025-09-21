@@ -1,4 +1,4 @@
-# Project Architecture - Tuition iBanking System
+# Kiến trúc Dự án - Hệ thống Thanh toán Học phí iBanking
 
 ## Tổng quan kiến trúc
 
@@ -9,29 +9,34 @@ Hệ thống thanh toán học phí iBanking được xây dựng theo kiến tr
 ```
 Frontend (Vue.js) ←→ Backend (FastAPI) ←→ Database (SQLite)
     Port: 5173         Port: 8000         File-based
+                              ↓
+                         Redis Cache
+                         (Lưu trữ OTP)
 ```
 
 ## Kiến trúc Backend
 
-### Project Structure
+### Cấu trúc Dự án
 ```
 be_tuition_ibanking/
-├── main.py                    # FastAPI application
-├── database.py                # Database connection
-├── models.py                  # SQLAlchemy models
-├── schemas.py                 # Pydantic schemas
-├── crud.py                    # CRUD operations
-├── routers/                   # API routes
-│   ├── auth.py               # Authentication
-│   ├── payments.py           # Payment processing
-│   └── students.py           # Student management
-├── utils/otp.py              # Gmail API & OTP utilities
-└── seeds.py                   # Demo data
+├── main.py                    # Ứng dụng FastAPI
+├── database.py                # Kết nối cơ sở dữ liệu
+├── models.py                  # Mô hình SQLAlchemy
+├── schemas.py                 # Lược đồ Pydantic
+├── crud.py                    # Các thao tác CRUD
+├── routers/                   # Các tuyến API
+│   ├── auth.py               # Xác thực
+│   ├── payments.py           # Xử lý thanh toán
+│   └── students.py           # Quản lý sinh viên
+├── utils/                     # Các hàm tiện ích
+│   ├── otp.py                # Gmail API & tiện ích email
+│   └── redis_otp.py          # Quản lý OTP dựa trên Redis
+└── seeds.py                   # Dữ liệu mẫu
 ```
 
-### Database Schema
+### Lược đồ Cơ sở Dữ liệu
 ```sql
--- Users table
+-- Bảng người dùng
 CREATE TABLE users (
     id INTEGER PRIMARY KEY,
     username VARCHAR(50) UNIQUE NOT NULL,
@@ -42,7 +47,7 @@ CREATE TABLE users (
     available_balance DECIMAL(15,2) DEFAULT 0.0
 );
 
--- Students table
+-- Bảng sinh viên
 CREATE TABLE students (
     id INTEGER PRIMARY KEY,
     student_id VARCHAR(20) UNIQUE NOT NULL,
@@ -52,7 +57,7 @@ CREATE TABLE students (
     is_paid BOOLEAN DEFAULT FALSE
 );
 
--- Transactions table
+-- Bảng giao dịch
 CREATE TABLE transactions (
     id INTEGER PRIMARY KEY,
     payer_id INTEGER NOT NULL,
@@ -65,123 +70,124 @@ CREATE TABLE transactions (
     FOREIGN KEY (student_id) REFERENCES students (id)
 );
 
--- OTPs table
-CREATE TABLE otps (
-    id INTEGER PRIMARY KEY,
-    transaction_id INTEGER NOT NULL,
-    otp_code VARCHAR(6) NOT NULL,
-    email VARCHAR(100) NOT NULL,
-    is_used BOOLEAN DEFAULT FALSE,
-    retry_count INTEGER DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    expires_at TIMESTAMP NOT NULL,
-    FOREIGN KEY (transaction_id) REFERENCES transactions (id)
-);
+-- Lưu ý: Dữ liệu OTP hiện được lưu trữ trong bộ nhớ đệm Redis thay vì bảng cơ sở dữ liệu
+-- Điều này cung cấp hiệu suất tốt hơn và dọn dẹp tự động
 ```
 
 ## Luồng Logic Nghiệp vụ
 
-### Payment Processing Flow
+### Luồng Xử lý Thanh toán
 ```
-1. User Login
-2. Student Lookup (MSSV validation)
-3. Balance Check
-4. Create Transaction
-5. Send OTP to Payer Email
-6. Verify OTP (3 attempts max)
-7. Confirm Payment
-8. Deduct Balance
-9. Mark Student Paid
-10. Send Email Notifications
+1. Đăng nhập Người dùng
+2. Tìm kiếm Sinh viên (xác thực MSSV)
+3. Kiểm tra Số dư
+4. Tạo Giao dịch
+5. Gửi OTP đến Email Người thanh toán
+6. Xác thực OTP (tối đa 3 lần thử)
+7. Xác nhận Thanh toán
+8. Trừ Số dư
+9. Đánh dấu Sinh viên đã thanh toán
+10. Gửi Thông báo Email
 ```
 
-### OTP Security Flow
+### Luồng Bảo mật OTP Redis
 ```
-1. Generate 6-digit OTP
-2. Store in DB with 5min expiry
-3. Send to Payer Email
-4. Verify OTP
-5. Check Retry Count (max 3)
-6. Mark Used or Increment Retry
+1. Tạo OTP 6 chữ số
+2. Lưu trữ trong Redis với TTL 5 phút
+3. Gửi đến Email Người thanh toán
+4. Xác thực OTP từ Redis
+5. Kiểm tra Số lần Thử lại (tối đa 3)
+6. Đánh dấu Đã sử dụng hoặc Tăng Số lần Thử
+7. Dọn dẹp tự động khi hết hạn
 ```
 
 ## Tính năng Bảo mật
 
-### Input Validation
-- **MSSV**: 8 characters, alphanumeric only
-- **OTP**: 6 digits
-- **Email**: Proper format validation
-- **Amount**: Positive numbers
+### Xác thực Đầu vào
+- **MSSV**: 8 ký tự, chỉ chữ và số
+- **OTP**: 6 chữ số
+- **Email**: Xác thực định dạng đúng
+- **Số tiền**: Số dương
 
-### Authentication
-- Password hashing
-- JWT token validation
-- Session management
-- User authorization
+### Xác thực
+- Mã hóa mật khẩu
+- Xác thực JWT token
+- Quản lý phiên
+- Ủy quyền người dùng
 
-### Payment Security
-- Balance verification
-- OTP-based verification
-- Transaction state validation
-- Duplicate payment prevention
+### Bảo mật Thanh toán
+- Xác minh số dư
+- Xác thực dựa trên OTP
+- Xác thực trạng thái giao dịch
+- Ngăn chặn thanh toán trùng lặp
 
-## API Endpoints
+## Các Endpoint API
 
-### Authentication
-- `POST /auth/login` - User login
+### Xác thực
+- `POST /auth/login` - Đăng nhập người dùng
 
-### Student Management
-- `GET /api/students/{student_id}` - Get student by MSSV
-- `POST /api/students` - Create student
-- `PUT /api/students/{student_id}` - Update student
-- `DELETE /api/students/{student_id}` - Delete student
+### Quản lý Sinh viên
+- `GET /api/students/{student_id}` - Lấy sinh viên theo MSSV
+- `POST /api/students` - Tạo sinh viên
+- `PUT /api/students/{student_id}` - Cập nhật sinh viên
+- `DELETE /api/students/{student_id}` - Xóa sinh viên
 
-### Payment Processing
-- `POST /payments/init` - Initialize payment
-- `POST /payments/send-otp` - Send OTP
-- `POST /payments/verify-otp` - Verify OTP
-- `POST /payments/confirm` - Confirm payment
+### Xử lý Thanh toán
+- `POST /payments/init` - Khởi tạo thanh toán
+- `POST /payments/send-otp` - Gửi OTP
+- `POST /payments/verify-otp` - Xác thực OTP
+- `POST /payments/confirm` - Xác nhận thanh toán
 
 ## Tính năng Chính
 
-### OTP Retry Logic
-- Maximum 3 attempts per OTP
-- Retry count tracking
-- Transaction cancellation after max retries
-- OTP regeneration on resend
+### Logic Thử lại OTP
+- Tối đa 3 lần thử cho mỗi OTP
+- Theo dõi số lần thử lại
+- Hủy giao dịch sau khi thử tối đa
+- Tạo lại OTP khi gửi lại
 
-### MSSV Validation
-- 8-character alphanumeric validation
-- No special characters or Vietnamese accents
-- Real-time validation
-- Error handling
+### Xác thực MSSV
+- Xác thực 8 ký tự chữ và số
+- Không có ký tự đặc biệt hoặc dấu tiếng Việt
+- Xác thực thời gian thực
+- Xử lý lỗi
 
-### Balance Checking
-- Pre-payment balance verification
-- Insufficient funds handling
-- Real-time balance updates
-- Transaction rollback on failure
+### Kiểm tra Số dư
+- Xác minh số dư trước khi thanh toán
+- Xử lý số dư không đủ
+- Cập nhật số dư thời gian thực
+- Hoàn tác giao dịch khi thất bại
 
-### Gmail API Integration
-- OTP delivery to payer via Gmail API
-- Payment confirmation to payer via Gmail API
-- Payment notification to student via Gmail API
-- OAuth 2.0 authentication with Google Cloud
-- Error handling for Gmail API failures
+### Hệ thống OTP Redis
+- Lưu trữ OTP hiệu suất cao trong bộ nhớ
+- Quản lý TTL (Thời gian Sống) tự động
+- Logic thử lại với tối đa 3 lần thử
+- Dọn dẹp tự động khi hết hạn
+- Các thao tác an toàn luồng
+- Pool kết nối
+
+### Tích hợp Gmail API
+- Gửi OTP đến người thanh toán qua Gmail API
+- Xác nhận thanh toán đến người thanh toán qua Gmail API
+- Thông báo thanh toán đến sinh viên qua Gmail API
+- Xác thực OAuth 2.0 với Google Cloud
+- Xử lý lỗi cho các lỗi Gmail API
 
 ## Phát triển
 
-### Installation
+### Cài đặt
 ```bash
 pip install -r requirements.txt
 pip install pydantic[email]
-# Setup Gmail API credentials
+# Cài đặt và thiết lập Redis
+python scripts/install_redis.py
+# Thiết lập thông tin xác thực Gmail API
 python scripts/gmail_authorize.py
 python seeds.py
 uvicorn main:app --reload
 ```
 
-### Testing
+### Kiểm thử
 ```bash
 python -m pytest
 curl http://localhost:8000/health
@@ -189,38 +195,38 @@ curl http://localhost:8000/health
 
 ## Hiệu suất
 
-### Optimization
-- Database connection pooling
-- Query optimization
-- Response caching
-- Async operations
+### Tối ưu hóa
+- Pool kết nối cơ sở dữ liệu
+- Tối ưu hóa truy vấn
+- Bộ nhớ đệm phản hồi
+- Các thao tác bất đồng bộ
 
-### Monitoring
-- Request/response logging
-- Performance metrics
-- Error tracking
-- Database query analysis
+### Giám sát
+- Ghi log yêu cầu/phản hồi
+- Chỉ số hiệu suất
+- Theo dõi lỗi
+- Phân tích truy vấn cơ sở dữ liệu
 
-## 🔮 Future Considerations
+## Cân nhắc Tương lai
 
-### Technology Upgrades
-- PostgreSQL migration
-- Redis caching
-- Message queue integration
-- Advanced monitoring
+### Nâng cấp Công nghệ
+- Di chuyển PostgreSQL
+- Bộ nhớ đệm Redis
+- Tích hợp hàng đợi tin nhắn
+- Giám sát nâng cao
 
-### Feature Enhancements
-- WebSocket support
-- Mobile API optimization
-- Data analytics
-- Fraud detection
+### Cải tiến Tính năng
+- Hỗ trợ WebSocket
+- Tối ưu hóa API di động
+- Phân tích dữ liệu
+- Phát hiện gian lận
 
-### Infrastructure
-- Docker containerization
-- Kubernetes orchestration
-- Cloud deployment
-- CI/CD pipeline
+### Hạ tầng
+- Container hóa Docker
+- Điều phối Kubernetes
+- Triển khai đám mây
+- Pipeline CI/CD
 
 ---
 
-**Project Architecture** - Scalable, secure, và maintainable system design
+**Kiến trúc Dự án** - Thiết kế hệ thống có thể mở rộng, an toàn và dễ bảo trì

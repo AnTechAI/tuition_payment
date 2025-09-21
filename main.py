@@ -1,10 +1,29 @@
 from fastapi import FastAPI
 import os
+import sys
+from pathlib import Path
+
+# Kiểm tra file .env trước khi chạy
+def check_env_file():
+    """Kiểm tra file .env có tồn tại không"""
+    env_file = Path(".env")
+    if not env_file.exists():
+        print("Lỗi: Không tìm thấy file .env!")
+        print("Vui lòng tạo file .env với các biến môi trường cần thiết.")
+        print("Tham khảo file .env.example để biết cấu trúc.")
+        sys.exit(1)
+    print("File .env đã được tìm thấy!")
+
+# Kiểm tra .env trước khi import các module khác
+check_env_file()
+
 try:
     from dotenv import load_dotenv, find_dotenv
     load_dotenv(find_dotenv())
-except Exception:
-    pass
+    print("Đã load biến môi trường từ file .env")
+except Exception as e:
+    print(f"Cảnh báo: Không thể load file .env: {e}")
+    sys.exit(1)
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path

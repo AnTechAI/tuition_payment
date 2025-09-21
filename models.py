@@ -45,18 +45,3 @@ class Transaction(Base):
 
     payer = relationship("User", back_populates="transactions")
     student = relationship("Student", back_populates="transactions")
-    otp = relationship("OTP", back_populates="transaction", uselist=False)
-
-class OTP(Base):
-    __tablename__ = "otps"
-
-    id = Column(Integer, primary_key=True, index=True)
-    transaction_id = Column(Integer, ForeignKey("transactions.id"), nullable=False)
-    otp_code = Column(String(6), nullable=False)
-    email = Column(String(100), nullable=False)
-    is_used = Column(Boolean, default=False, nullable=False)
-    retry_count = Column(Integer, default=0, nullable=False)
-    expires_at = Column(DateTime(timezone=True), nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-
-    transaction = relationship("Transaction", back_populates="otp")
