@@ -4,8 +4,20 @@ from database import get_db
 from schemas import StudentCreate, StudentOut, StudentUpdate
 from models import Student
 import crud
+import re
 
 router = APIRouter()
+
+def validate_student_id(student_id: str) -> None:
+    """Validate student ID format: exactly 8 characters, alphanumeric only"""
+    if not student_id:
+        raise HTTPException(status_code=400, detail="Student ID is required")
+    
+    if len(student_id) != 8:
+        raise HTTPException(status_code=400, detail="Student ID must be exactly 8 characters")
+    
+    if not re.match(r'^[A-Za-z0-9]+$', student_id):
+        raise HTTPException(status_code=400, detail="Student ID must contain only letters and numbers (no special characters or Vietnamese accents)")
 
 @router.get("/students", response_model=list[StudentOut])
 def get_students(
@@ -30,6 +42,9 @@ def get_students(
 
 @router.get("/students/{student_id}", response_model=StudentOut)
 def get_student(student_id: str, db: Session = Depends(get_db)):
+    # Validate student ID format
+    validate_student_id(student_id)
+    
     student = crud.get_student_by_student_id(db, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
@@ -37,6 +52,9 @@ def get_student(student_id: str, db: Session = Depends(get_db)):
 
 @router.post("/students", response_model=StudentOut)
 def create_student(student: StudentCreate, db: Session = Depends(get_db)):
+    # Validate student ID format
+    validate_student_id(student.student_id)
+    
     existing = crud.get_student_by_student_id(db, student.student_id)
     if existing:
         raise HTTPException(status_code=400, detail="Student ID already exists")
@@ -49,11 +67,16 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
 
 @router.put("/students/{student_id}", response_model=StudentOut)
 def update_student(student_id: str, student_update: StudentUpdate, db: Session = Depends(get_db)):
+    # Validate current student ID format
+    validate_student_id(student_id)
+    
     student = crud.get_student_by_student_id(db, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
     
     if student_update.student_id and student_update.student_id != student_id:
+        # Validate new student ID format
+        validate_student_id(student_update.student_id)
         existing = crud.get_student_by_student_id(db, student_update.student_id)
         if existing:
             raise HTTPException(status_code=400, detail="Student ID already exists")
@@ -67,6 +90,9 @@ def update_student(student_id: str, student_update: StudentUpdate, db: Session =
 
 @router.delete("/students/{student_id}")
 def delete_student(student_id: str, db: Session = Depends(get_db)):
+    # Validate student ID format
+    validate_student_id(student_id)
+    
     student = crud.get_student_by_student_id(db, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")

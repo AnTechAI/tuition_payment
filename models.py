@@ -55,6 +55,7 @@ class OTP(Base):
     otp_code = Column(String(6), nullable=False)
     email = Column(String(100), nullable=False)
     is_used = Column(Boolean, default=False, nullable=False)
+    retry_count = Column(Integer, default=0, nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

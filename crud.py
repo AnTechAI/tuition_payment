@@ -30,6 +30,22 @@ def mark_otp_used(db: Session, otp_id: int) -> None:
     db.execute(update(OTP).where(OTP.id == otp_id).values(is_used=True))
     db.commit()
 
+def increment_otp_retry_count(db: Session, otp_id: int) -> int:
+    """Increment OTP retry count and return the new count"""
+    result = db.execute(
+        update(OTP)
+        .where(OTP.id == otp_id)
+        .values(retry_count=OTP.retry_count + 1)
+        .returning(OTP.retry_count)
+    )
+    db.commit()
+    return result.scalar()
+
+def reset_otp_retry_count(db: Session, otp_id: int) -> None:
+    """Reset OTP retry count to 0"""
+    db.execute(update(OTP).where(OTP.id == otp_id).values(retry_count=0))
+    db.commit()
+
 def set_tx_status(db: Session, tx_id: int, status: str, completed_at: datetime | None = None) -> None:
     db.execute(update(Transaction).where(Transaction.id == tx_id).values(status=status, completed_at=completed_at))
     db.commit()
