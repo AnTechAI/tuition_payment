@@ -1,22 +1,22 @@
 # API Documentation - Tuition iBanking System
 
-## 📋 Tổng quan
+## Tổng quan
 
 Tài liệu API chi tiết cho hệ thống thanh toán học phí iBanking. API được xây dựng với **FastAPI** và cung cấp các endpoint RESTful cho authentication, student management, và payment processing.
 
-## 🌐 Base URL
+## Base URL
 
 ```
 Development: http://localhost:8000
 Production: https://your-domain.com
 ```
 
-## 🔐 Authentication
+## Authentication
 
-### Login
+### Đăng nhập
 **POST** `/auth/login`
 
-Đăng nhập user vào hệ thống.
+Đăng nhập người dùng vào hệ thống.
 
 #### Request Body
 ```json
@@ -46,12 +46,12 @@ Production: https://your-domain.com
 
 ---
 
-## 👥 Student Management
+## Quản lý Sinh viên
 
-### Get Student by MSSV
+### Lấy thông tin Sinh viên theo MSSV
 **GET** `/api/students/{student_id}`
 
-Lấy thông tin sinh viên bằng MSSV.
+Lấy thông tin sinh viên bằng mã số sinh viên (MSSV).
 
 #### Path Parameters
 - `student_id` (string, required): MSSV của sinh viên (phải có đúng 8 ký tự, chỉ chữ cái và số)
@@ -73,10 +73,10 @@ Lấy thông tin sinh viên bằng MSSV.
 - **404 Not Found**: Student not found
 - **422 Unprocessable Entity**: Validation error
 
-### Create Student
+### Tạo Sinh viên mới
 **POST** `/api/students`
 
-Tạo sinh viên mới.
+Tạo thông tin sinh viên mới trong hệ thống.
 
 #### Request Body
 ```json
@@ -100,10 +100,10 @@ Tạo sinh viên mới.
 }
 ```
 
-### Update Student
+### Cập nhật Sinh viên
 **PUT** `/api/students/{student_id}`
 
-Cập nhật thông tin sinh viên.
+Cập nhật thông tin sinh viên hiện có.
 
 #### Path Parameters
 - `student_id` (string, required): MSSV của sinh viên
@@ -117,10 +117,10 @@ Cập nhật thông tin sinh viên.
 }
 ```
 
-### Delete Student
+### Xóa Sinh viên
 **DELETE** `/api/students/{student_id}`
 
-Xóa sinh viên.
+Xóa thông tin sinh viên khỏi hệ thống.
 
 #### Path Parameters
 - `student_id` (string, required): MSSV của sinh viên
@@ -134,12 +134,12 @@ Xóa sinh viên.
 
 ---
 
-## 💳 Payment Processing
+## Xử lý Thanh toán
 
-### Initialize Payment
+### Khởi tạo Thanh toán
 **POST** `/payments/init`
 
-Khởi tạo giao dịch thanh toán.
+Khởi tạo giao dịch thanh toán học phí.
 
 #### Request Body
 ```json
@@ -169,10 +169,10 @@ Khởi tạo giao dịch thanh toán.
 - **409 Conflict**: Tuition already paid
 - **409 Conflict**: Insufficient funds
 
-### Send OTP
+### Gửi mã OTP
 **POST** `/payments/send-otp`
 
-Gửi mã OTP đến email của người nộp tiền.
+Gửi mã xác thực OTP đến email của người nộp tiền.
 
 #### Request Body
 ```json
@@ -195,10 +195,10 @@ Gửi mã OTP đến email của người nộp tiền.
 - **404 Not Found**: Transaction not found
 - **500 Internal Server Error**: Failed to send OTP email
 
-### Verify OTP
+### Xác thực mã OTP
 **POST** `/payments/verify-otp`
 
-Xác thực mã OTP.
+Xác thực mã OTP để tiếp tục giao dịch.
 
 #### Request Body
 ```json
@@ -229,10 +229,10 @@ Xác thực mã OTP.
 - **404 Not Found**: Transaction not found
 - **400 Bad Request**: Invalid transaction state
 
-### Confirm Payment
+### Xác nhận Thanh toán
 **POST** `/payments/confirm`
 
-Xác nhận và hoàn tất giao dịch thanh toán.
+Xác nhận và hoàn tất giao dịch thanh toán học phí.
 
 #### Request Body
 ```json
@@ -258,12 +258,12 @@ Xác nhận và hoàn tất giao dịch thanh toán.
 
 ---
 
-## 📧 Email Notifications
+## Thông báo Email
 
-### OTP Email
+### Email OTP
 Gửi đến email của người nộp tiền khi khởi tạo giao dịch.
 
-**Subject**: "OTP Verification Code"
+**Tiêu đề**: "Mã xác thực OTP"
 **Content**:
 ```
 Xin chào [Payer Name],
@@ -276,10 +276,10 @@ Vui lòng không chia sẻ mã này với bất kỳ ai.
 Cảm ơn bạn đã sử dụng iBanking.
 ```
 
-### Payment Confirmation Email
+### Email Xác nhận Thanh toán
 Gửi đến email của người nộp tiền sau khi thanh toán thành công.
 
-**Subject**: "Payment Confirmation"
+**Tiêu đề**: "Xác nhận Thanh toán"
 **Content**:
 ```
 Xin chào [Payer Name],
@@ -290,10 +290,10 @@ Số dư mới: [New Balance] VND.
 Cảm ơn bạn đã sử dụng iBanking.
 ```
 
-### Payment Notification Email
+### Email Thông báo cho Sinh viên
 Gửi đến email của sinh viên sau khi thanh toán thành công.
 
-**Subject**: "Tuition Payment Notification"
+**Tiêu đề**: "Thông báo Thanh toán Học phí"
 **Content**:
 ```
 Xin chào [Student Name],
@@ -308,7 +308,7 @@ Cảm ơn bạn.
 
 ---
 
-## 🔒 Security Features
+## Tính năng Bảo mật
 
 ### Input Validation
 
@@ -342,7 +342,7 @@ Cảm ơn bạn.
 
 ---
 
-## 📊 Error Handling
+## Xử lý Lỗi
 
 ### HTTP Status Codes
 - **200 OK**: Request successful
@@ -375,7 +375,7 @@ Cảm ơn bạn.
 
 ---
 
-## 🧪 Testing
+## Kiểm thử
 
 ### Test Endpoints
 ```bash
@@ -445,7 +445,7 @@ curl -X POST http://localhost:8000/payments/confirm \
 
 ---
 
-## 📈 Performance
+## Hiệu suất
 
 ### Response Times
 - **Authentication**: < 100ms
@@ -468,7 +468,7 @@ curl -X POST http://localhost:8000/payments/confirm \
 
 ---
 
-## 🔧 Development
+## Phát triển
 
 ### API Documentation
 - **Swagger UI**: http://localhost:8000/docs
@@ -479,10 +479,9 @@ curl -X POST http://localhost:8000/payments/confirm \
 ```bash
 DATABASE_URL=sqlite:///./tuition_ibanking.db
 SECRET_KEY=your-secret-key
-SMTP_SERVER=smtp.gmail.com
-SMTP_PORT=587
-EMAIL_USERNAME=your-email@gmail.com
-EMAIL_PASSWORD=your-app-password
+USE_GMAIL_API=true
+GMAIL_CREDENTIALS_PATH=credentials_desktop_apps.json
+GMAIL_TOKEN_PATH=token.json
 ```
 
 ### Database Schema
@@ -537,7 +536,7 @@ CREATE TABLE otps (
 
 ---
 
-## 🚀 Deployment
+## Triển khai
 
 ### Production Configuration
 ```bash
@@ -568,7 +567,7 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-## 📝 Changelog
+## Lịch sử Thay đổi
 
 ### Version 1.0.0
 - Initial release
@@ -593,4 +592,4 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-**API Documentation** - Comprehensive guide for Tuition iBanking System integration 🚀
+**API Documentation** - Comprehensive guide for Tuition iBanking System integration

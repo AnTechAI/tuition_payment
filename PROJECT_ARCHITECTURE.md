@@ -1,17 +1,17 @@
 # Project Architecture - Tuition iBanking System
 
-## 🏗️ Tổng quan kiến trúc
+## Tổng quan kiến trúc
 
 Hệ thống thanh toán học phí iBanking được xây dựng theo kiến trúc **3-tier architecture** với **FastAPI** backend, **Vue.js** frontend, và **SQLite** database.
 
-## 📐 Kiến trúc tổng thể
+## Kiến trúc tổng thể
 
 ```
 Frontend (Vue.js) ←→ Backend (FastAPI) ←→ Database (SQLite)
     Port: 5173         Port: 8000         File-based
 ```
 
-## 🔧 Backend Architecture
+## Kiến trúc Backend
 
 ### Project Structure
 ```
@@ -25,7 +25,7 @@ be_tuition_ibanking/
 │   ├── auth.py               # Authentication
 │   ├── payments.py           # Payment processing
 │   └── students.py           # Student management
-├── utils/otp_utils.py        # OTP & email utilities
+├── utils/otp.py              # Gmail API & OTP utilities
 └── seeds.py                   # Demo data
 ```
 
@@ -79,7 +79,7 @@ CREATE TABLE otps (
 );
 ```
 
-## 🎯 Business Logic Flow
+## Luồng Logic Nghiệp vụ
 
 ### Payment Processing Flow
 ```
@@ -105,7 +105,7 @@ CREATE TABLE otps (
 6. Mark Used or Increment Retry
 ```
 
-## 🔐 Security Features
+## Tính năng Bảo mật
 
 ### Input Validation
 - **MSSV**: 8 characters, alphanumeric only
@@ -125,7 +125,7 @@ CREATE TABLE otps (
 - Transaction state validation
 - Duplicate payment prevention
 
-## 📊 API Endpoints
+## API Endpoints
 
 ### Authentication
 - `POST /auth/login` - User login
@@ -142,7 +142,7 @@ CREATE TABLE otps (
 - `POST /payments/verify-otp` - Verify OTP
 - `POST /payments/confirm` - Confirm payment
 
-## 🚀 Key Features
+## Tính năng Chính
 
 ### OTP Retry Logic
 - Maximum 3 attempts per OTP
@@ -162,18 +162,21 @@ CREATE TABLE otps (
 - Real-time balance updates
 - Transaction rollback on failure
 
-### Email Notifications
-- OTP delivery to payer
-- Payment confirmation to payer
-- Payment notification to student
-- Error handling for email failures
+### Gmail API Integration
+- OTP delivery to payer via Gmail API
+- Payment confirmation to payer via Gmail API
+- Payment notification to student via Gmail API
+- OAuth 2.0 authentication with Google Cloud
+- Error handling for Gmail API failures
 
-## 🔧 Development
+## Phát triển
 
 ### Installation
 ```bash
 pip install -r requirements.txt
 pip install pydantic[email]
+# Setup Gmail API credentials
+python scripts/gmail_authorize.py
 python seeds.py
 uvicorn main:app --reload
 ```
@@ -184,7 +187,7 @@ python -m pytest
 curl http://localhost:8000/health
 ```
 
-## 📈 Performance
+## Hiệu suất
 
 ### Optimization
 - Database connection pooling
@@ -220,4 +223,4 @@ curl http://localhost:8000/health
 
 ---
 
-**Project Architecture** - Scalable, secure, và maintainable system design 🚀
+**Project Architecture** - Scalable, secure, và maintainable system design
